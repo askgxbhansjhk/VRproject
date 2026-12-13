@@ -1,0 +1,11 @@
+.idea
+*.pyc
+__pycache__
+
+lib
+test
+/util/module/temp_data
+/yolov9-main
+dist 
+.former
+build

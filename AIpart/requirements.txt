@@ -1,0 +1,9 @@
+numpy
+matplotlib
+onnxruntime-gpu
+pika
+pykinect2
+PyQt-Fluent-Widgets
+flask
+opencv-python
+ultralytics

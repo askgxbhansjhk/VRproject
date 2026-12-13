@@ -1,0 +1,49 @@
+# ====== 通用/系统/IDE ======
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.sln
+*.csproj
+*.user
+
+# ====== Unity (VR_src 专属) ======
+VRpart/VR_src/[Ll]ibrary/
+VRpart/VR_src/[Tt]emp/
+VRpart/VR_src/[Oo]bj/
+VRpart/VR_src/[Bb]uild/
+VRpart/VR_src/[Bb]uilds/
+VRpart/VR_src/[Ll]ogs/
+VRpart/VR_src/[Uu]ser[Ss]ettings/
+
+# ====== Python (AIpart & Pykinect 专属) ======
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pdm-build/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+
+# ====== 大文件/模型/权重文件 ======
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+*.ckpt
+*.h5
+*.pb
+*.tflite
+*.engine
+
+# 常见的模型存放目录（如果你有这些文件夹，也建议忽略）
+models/
+weights/
+checkpoints/
+runs/
+logs/

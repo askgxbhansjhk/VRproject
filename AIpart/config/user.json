@@ -1,0 +1,13 @@
+{
+    "Left_Wrist_Twist": "MidRange",
+    "Right_Wrist_Twist": "MidRange",
+    "Left_Muscle_use": "Static",
+    "Right_Muscle_use": "Static",
+    "Left_Arm_Load": "Less_2kg",
+    "Right_Arm_Load": "Over_10kg",
+    "Leg_Feet_Supported": "Leg_Feet_Supported",
+    "Muscle_use": "Repeat",
+    "Leg_Load": "Less_2kg",
+    "Right_Wrist_Deviation": "Yes",
+    "Left_Wrist_Deviation": "Yes"
+}
