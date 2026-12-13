@@ -1,0 +1,200 @@
+{
+  "similarity": 95.1,
+  "verdict": "动作标准",
+  "match": {
+    "reference": "a12_s1_t1_skeleton.mat",
+    "index": 0,
+    "dtw_distance": 0.0274
+  },
+  "rmse": {
+    "overall": 0.0273,
+    "overall_cm": 1.1,
+    "per_joint_cm": {
+      "head": 1.1,
+      "shoulder_center": 0.8,
+      "spine": 0.1,
+      "hip_center": 0.0,
+      "left_shoulder": 0.7,
+      "left_elbow": 0.5,
+      "left_wrist": 0.7,
+      "left_hand": 0.8,
+      "right_shoulder": 0.8,
+      "right_elbow": 0.8,
+      "right_wrist": 1.5,
+      "right_hand": 1.5,
+      "left_hip": 0.2,
+      "left_knee": 1.0,
+      "left_ankle": 1.8,
+      "left_foot": 1.9,
+      "right_hip": 0.2,
+      "right_knee": 1.0,
+      "right_ankle": 1.7,
+      "right_foot": 2.0
+    },
+    "key_joints_cm": {
+      "right_shoulder": 0.8,
+      "right_elbow": 0.8,
+      "right_wrist": 1.5,
+      "left_shoulder": 0.7,
+      "left_elbow": 0.5,
+      "left_wrist": 0.7,
+      "shoulder_center": 0.8,
+      "hip_center": 0.0,
+      "left_knee": 1.0,
+      "right_knee": 1.0,
+      "left_ankle": 1.8,
+      "right_ankle": 1.7
+    },
+    "worst_joints": [
+      {
+        "joint": "right_foot",
+        "error_cm": 2.0
+      },
+      {
+        "joint": "left_foot",
+        "error_cm": 1.9
+      },
+      {
+        "joint": "left_ankle",
+        "error_cm": 1.8
+      },
+      {
+        "joint": "right_ankle",
+        "error_cm": 1.7
+      },
+      {
+        "joint": "right_wrist",
+        "error_cm": 1.5
+      }
+    ]
+  },
+  "inside_template_band": 1.0,
+  "angles": {
+    "mae_deg": {
+      "left_elbow": 0.3,
+      "right_elbow": 1.4,
+      "left_shoulder_elevation": 0.2,
+      "right_shoulder_elevation": 0.5,
+      "left_shoulder_abduction": 0.2,
+      "right_shoulder_abduction": 0.5,
+      "left_knee": 0.7,
+      "right_knee": 0.6,
+      "trunk_lean": 0.2,
+      "trunk_rotation": 0.3,
+      "wrist_above_hip": 0.0
+    },
+    "peak": {
+      "left_elbow": {
+        "live_max": 173.23,
+        "reference_max": 173.24,
+        "delta_peak": -0.01,
+        "phase_of_peak": 0.79
+      },
+      "right_elbow": {
+        "live_max": 175.28,
+        "reference_max": 176.44,
+        "delta_peak": -1.16,
+        "phase_of_peak": 0.44
+      },
+      "left_shoulder_elevation": {
+        "live_max": 56.93,
+        "reference_max": 56.83,
+        "delta_peak": 0.1,
+        "phase_of_peak": 0.44
+      },
+      "right_shoulder_elevation": {
+        "live_max": 57.78,
+        "reference_max": 56.73,
+        "delta_peak": 1.05,
+        "phase_of_peak": 0.54
+      },
+      "left_shoulder_abduction": {
+        "live_max": 166.73,
+        "reference_max": 166.58,
+        "delta_peak": 0.15,
+        "phase_of_peak": 0.0
+      },
+      "right_shoulder_abduction": {
+        "live_max": 172.75,
+        "reference_max": 172.44,
+        "delta_peak": 0.31,
+        "phase_of_peak": 0.08
+      },
+      "left_knee": {
+        "live_max": 175.55,
+        "reference_max": 175.73,
+        "delta_peak": -0.18,
+        "phase_of_peak": 0.79
+      },
+      "right_knee": {
+        "live_max": 175.88,
+        "reference_max": 175.76,
+        "delta_peak": 0.12,
+        "phase_of_peak": 0.06
+      },
+      "trunk_lean": {
+        "live_max": 33.54,
+        "reference_max": 33.44,
+        "delta_peak": 0.11,
+        "phase_of_peak": 0.44
+      },
+      "trunk_rotation": {
+        "live_max": 19.31,
+        "reference_max": 19.14,
+        "delta_peak": 0.17,
+        "phase_of_peak": 0.54
+      },
+      "wrist_above_hip": {
+        "live_max": 0.56,
+        "reference_max": 0.53,
+        "delta_peak": 0.03,
+        "phase_of_peak": 0.62
+      }
+    }
+  },
+  "phases": {
+    "right_wrist": {
+      "live": {
+        "min": -0.6312573363269576,
+        "max": 0.5642248488424048,
+        "min_at": 0.46153846153846156,
+        "max_at": 0.6153846153846154,
+        "at_phase": {
+          "0%": -0.45472589783712475,
+          "25%": -0.3038383265021269,
+          "50%": -0.25941216456460114,
+          "75%": -0.6063229332822123,
+          "100%": -0.43619144246856245
+        }
+      },
+      "reference": {
+        "min": -0.6255263090133667,
+        "max": 0.5614545941352844,
+        "min_at": 0.4646464646464647,
+        "max_at": 0.6161616161616162,
+        "at_phase": {
+          "0%": -0.4632817804813385,
+          "25%": -0.3055991902947427,
+          "50%": -0.24117939919233372,
+          "75%": -0.6104020327329638,
+          "100%": -0.44439858198165894
+        }
+      }
+    }
+  },
+  "tempo": {
+    "live_seconds": 1.77,
+    "reference_seconds": 2.53,
+    "speed_ratio": 0.7
+  },
+  "reliability": {
+    "suspicious_frame_ratio": 0.0,
+    "suspicious_frames": []
+  },
+  "frames": 53,
+  "session": {
+    "frames": 114,
+    "reason": "动作结束自动收尾",
+    "duration": 3.8
+  }
+}

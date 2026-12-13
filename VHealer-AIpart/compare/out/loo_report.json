@@ -1,0 +1,290 @@
+[
+  {
+    "file": "a12_s1_t1_skeleton.mat",
+    "similarity": 82.8,
+    "verdict": "基本一致",
+    "rmse_cm": 5.9,
+    "matched_reference": "a12_s1_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 12.9
+  },
+  {
+    "file": "a12_s1_t2_skeleton.mat",
+    "similarity": 82.4,
+    "verdict": "基本一致",
+    "rmse_cm": 5.7,
+    "matched_reference": "a12_s1_t4_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 10.5
+  },
+  {
+    "file": "a12_s1_t3_skeleton.mat",
+    "similarity": 80.5,
+    "verdict": "基本一致",
+    "rmse_cm": 6.2,
+    "matched_reference": "a12_s1_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 12.7
+  },
+  {
+    "file": "a12_s1_t4_skeleton.mat",
+    "similarity": 82.8,
+    "verdict": "基本一致",
+    "rmse_cm": 5.8,
+    "matched_reference": "a12_s1_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 10.5
+  },
+  {
+    "file": "a12_s2_t1_skeleton.mat",
+    "similarity": 78.2,
+    "verdict": "基本一致",
+    "rmse_cm": 8.9,
+    "matched_reference": "a12_s2_t3_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 21.0
+  },
+  {
+    "file": "a12_s2_t2_skeleton.mat",
+    "similarity": 75.4,
+    "verdict": "基本一致",
+    "rmse_cm": 13.5,
+    "matched_reference": "a12_s2_t4_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 28.8
+  },
+  {
+    "file": "a12_s2_t3_skeleton.mat",
+    "similarity": 81.3,
+    "verdict": "基本一致",
+    "rmse_cm": 6.4,
+    "matched_reference": "a12_s2_t4_skeleton.mat",
+    "worst_joint": "right_ankle",
+    "worst_cm": 11.9
+  },
+  {
+    "file": "a12_s2_t4_skeleton.mat",
+    "similarity": 81.0,
+    "verdict": "基本一致",
+    "rmse_cm": 6.4,
+    "matched_reference": "a12_s2_t3_skeleton.mat",
+    "worst_joint": "right_ankle",
+    "worst_cm": 12.5
+  },
+  {
+    "file": "a12_s3_t1_skeleton.mat",
+    "similarity": 80.2,
+    "verdict": "基本一致",
+    "rmse_cm": 6.9,
+    "matched_reference": "a12_s3_t3_skeleton.mat",
+    "worst_joint": "right_ankle",
+    "worst_cm": 12.7
+  },
+  {
+    "file": "a12_s3_t2_skeleton.mat",
+    "similarity": 82.5,
+    "verdict": "基本一致",
+    "rmse_cm": 6.6,
+    "matched_reference": "a12_s3_t3_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 15.2
+  },
+  {
+    "file": "a12_s3_t3_skeleton.mat",
+    "similarity": 81.8,
+    "verdict": "基本一致",
+    "rmse_cm": 6.3,
+    "matched_reference": "a12_s3_t2_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 14.8
+  },
+  {
+    "file": "a12_s3_t4_skeleton.mat",
+    "similarity": 82.0,
+    "verdict": "基本一致",
+    "rmse_cm": 6.5,
+    "matched_reference": "a12_s3_t3_skeleton.mat",
+    "worst_joint": "left_hand",
+    "worst_cm": 14.7
+  },
+  {
+    "file": "a12_s4_t1_skeleton.mat",
+    "similarity": 80.8,
+    "verdict": "基本一致",
+    "rmse_cm": 6.7,
+    "matched_reference": "a12_s4_t2_skeleton.mat",
+    "worst_joint": "left_foot",
+    "worst_cm": 12.1
+  },
+  {
+    "file": "a12_s4_t2_skeleton.mat",
+    "similarity": 81.0,
+    "verdict": "基本一致",
+    "rmse_cm": 6.1,
+    "matched_reference": "a12_s4_t1_skeleton.mat",
+    "worst_joint": "right_ankle",
+    "worst_cm": 12.5
+  },
+  {
+    "file": "a12_s4_t3_skeleton.mat",
+    "similarity": 81.6,
+    "verdict": "基本一致",
+    "rmse_cm": 6.3,
+    "matched_reference": "a12_s4_t4_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 14.4
+  },
+  {
+    "file": "a12_s4_t4_skeleton.mat",
+    "similarity": 81.3,
+    "verdict": "基本一致",
+    "rmse_cm": 6.5,
+    "matched_reference": "a12_s4_t3_skeleton.mat",
+    "worst_joint": "right_ankle",
+    "worst_cm": 12.4
+  },
+  {
+    "file": "a12_s5_t1_skeleton.mat",
+    "similarity": 86.6,
+    "verdict": "动作标准",
+    "rmse_cm": 3.9,
+    "matched_reference": "a12_s5_t3_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 7.2
+  },
+  {
+    "file": "a12_s5_t2_skeleton.mat",
+    "similarity": 89.3,
+    "verdict": "动作标准",
+    "rmse_cm": 3.7,
+    "matched_reference": "a12_s5_t3_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 8.5
+  },
+  {
+    "file": "a12_s5_t3_skeleton.mat",
+    "similarity": 88.4,
+    "verdict": "动作标准",
+    "rmse_cm": 3.7,
+    "matched_reference": "a12_s5_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 8.5
+  },
+  {
+    "file": "a12_s5_t4_skeleton.mat",
+    "similarity": 89.0,
+    "verdict": "动作标准",
+    "rmse_cm": 3.5,
+    "matched_reference": "a12_s5_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 6.5
+  },
+  {
+    "file": "a12_s6_t1_skeleton.mat",
+    "similarity": 84.7,
+    "verdict": "基本一致",
+    "rmse_cm": 5.5,
+    "matched_reference": "a12_s6_t4_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 10.5
+  },
+  {
+    "file": "a12_s6_t2_skeleton.mat",
+    "similarity": 84.7,
+    "verdict": "基本一致",
+    "rmse_cm": 6.0,
+    "matched_reference": "a12_s6_t3_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 11.6
+  },
+  {
+    "file": "a12_s6_t3_skeleton.mat",
+    "similarity": 85.1,
+    "verdict": "动作标准",
+    "rmse_cm": 6.0,
+    "matched_reference": "a12_s6_t2_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 11.3
+  },
+  {
+    "file": "a12_s6_t4_skeleton.mat",
+    "similarity": 84.2,
+    "verdict": "基本一致",
+    "rmse_cm": 6.4,
+    "matched_reference": "a12_s6_t1_skeleton.mat",
+    "worst_joint": "left_foot",
+    "worst_cm": 12.4
+  },
+  {
+    "file": "a12_s7_t1_skeleton.mat",
+    "similarity": 79.8,
+    "verdict": "基本一致",
+    "rmse_cm": 6.6,
+    "matched_reference": "a12_s7_t3_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 11.2
+  },
+  {
+    "file": "a12_s7_t2_skeleton.mat",
+    "similarity": 81.5,
+    "verdict": "基本一致",
+    "rmse_cm": 6.2,
+    "matched_reference": "a12_s7_t3_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 11.6
+  },
+  {
+    "file": "a12_s7_t3_skeleton.mat",
+    "similarity": 81.0,
+    "verdict": "基本一致",
+    "rmse_cm": 6.0,
+    "matched_reference": "a12_s7_t2_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 10.8
+  },
+  {
+    "file": "a12_s7_t4_skeleton.mat",
+    "similarity": 80.6,
+    "verdict": "基本一致",
+    "rmse_cm": 5.9,
+    "matched_reference": "a12_s7_t3_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 9.2
+  },
+  {
+    "file": "a12_s8_t1_skeleton.mat",
+    "similarity": 82.0,
+    "verdict": "基本一致",
+    "rmse_cm": 8.6,
+    "matched_reference": "a12_s8_t2_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 19.4
+  },
+  {
+    "file": "a12_s8_t2_skeleton.mat",
+    "similarity": 87.1,
+    "verdict": "动作标准",
+    "rmse_cm": 5.2,
+    "matched_reference": "a12_s8_t3_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 12.7
+  },
+  {
+    "file": "a12_s8_t3_skeleton.mat",
+    "similarity": 86.7,
+    "verdict": "动作标准",
+    "rmse_cm": 5.0,
+    "matched_reference": "a12_s8_t2_skeleton.mat",
+    "worst_joint": "right_foot",
+    "worst_cm": 11.8
+  },
+  {
+    "file": "a12_s8_t4_skeleton.mat",
+    "similarity": 83.2,
+    "verdict": "基本一致",
+    "rmse_cm": 6.3,
+    "matched_reference": "a12_s8_t3_skeleton.mat",
+    "worst_joint": "right_hand",
+    "worst_cm": 16.9
+  }
+]

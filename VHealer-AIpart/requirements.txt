@@ -1,0 +1,11 @@
+numpy
+matplotlib
+onnxruntime-gpu
+pika
+# PyPI 上的 pykinect2 0.1.0 只有 PyKinectV2/PyKinectRuntime，没有 api/runtime 模块，装了也用不了；
+# 必须用下面这个 commit（与 requirements_fixed.txt 一致）。
+pykinect2 @ git+https://github.com/jiang131072/pykinect2.git@2483f4f8103c7be24022df716abc7722957e4f4b
+PyQt-Fluent-Widgets
+flask
+opencv-python
+ultralytics
