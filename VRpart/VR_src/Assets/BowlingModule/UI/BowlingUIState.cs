@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -22,13 +25,76 @@ public class BowlingUIState : MonoBehaviour
     private TMP_Text totalScoreText;
     private TMP_Text pinsText;
     private TMP_Text finalScoreText;
-    private readonly TMP_Text[] firstShotTexts = new TMP_Text[BowlingGameManager.RoundCount];
-    private readonly TMP_Text[] secondShotTexts = new TMP_Text[BowlingGameManager.RoundCount];
-    private readonly TMP_Text[] roundScoreTexts = new TMP_Text[BowlingGameManager.RoundCount];
-    private readonly GameObject[] roundHighlights = new GameObject[BowlingGameManager.RoundCount];
+    private TMP_Text finalActionAverage;
+    private sealed class ScoreboardView
+    {
+        public readonly TMP_Text[] FirstShots = new TMP_Text[BowlingGameManager.RoundCount];
+        public readonly TMP_Text[] SecondShots = new TMP_Text[BowlingGameManager.RoundCount];
+        public readonly TMP_Text[] Totals = new TMP_Text[BowlingGameManager.RoundCount];
+        public readonly GameObject[] Highlights = new GameObject[BowlingGameManager.RoundCount];
+        public readonly TMP_Text[,] ActionShots = new TMP_Text[BowlingGameManager.RoundCount, 2];
+        public TMP_Text ActionAverage;
+    }
+
+    private readonly List<ScoreboardView> scoreboards = new List<ScoreboardView>();
     private LineRenderer leftMenuRay;
     private LineRenderer rightMenuRay;
     private Material menuRayMaterial;
+    private bool laneMode;
+    private bool showingFinal;
+    private BowlingLane offeredLane;
+
+    private const float MenuScale = .0017f;
+    private const float FrontScoreScale = .0013f;
+    private const float SideScoreScale = .00195f;
+    private const float WallClearance = .035f;
+
+    public void EnableLaneMode() => laneMode = true;
+
+    public void SetLanePresence(BowlingLane lane, bool inside)
+    {
+        if (!laneMode || gameManager == null) return;
+        if (!inside)
+        {
+            if (offeredLane != lane) return;
+            offeredLane = null;
+            if (!IsPlaying && !showingFinal) SetPanels(false, false, false);
+            return;
+        }
+
+        if (offeredLane == lane) return;
+        offeredLane = lane;
+        if (!IsPlaying && !showingFinal) ShowLaneSelection();
+    }
+
+    private void MoveToLane(BowlingLane lane)
+    {
+        float center = lane.LaunchPosition.x;
+        PlaceCanvas(near != null ? near.transform : null, new Vector3(center, 1.55f, 1.05f), 0f, MenuScale);
+        PlaceCanvas(far != null ? far.transform : null, new Vector3(center, 2.48f, 9.2f), 0f, FrontScoreScale);
+    }
+
+    private void ShowLaneSelection()
+    {
+        if (offeredLane != null) MoveToLane(offeredLane);
+        SetPanels(offeredLane != null, false, false);
+    }
+
+    private static void AnchorSideScoreboard(Transform canvas, BoxCollider wall, bool rightSide)
+    {
+        float x = rightSide ? wall.bounds.min.x - WallClearance : wall.bounds.max.x + WallClearance;
+        PlaceCanvas(canvas, new Vector3(x, 1.6f, .45f), rightSide ? 90f : -90f, SideScoreScale);
+        canvas.gameObject.SetActive(true);
+    }
+
+    private static void PlaceCanvas(Transform canvas, Vector3 position, float angle, float worldScale)
+    {
+        if (canvas == null) return;
+        canvas.SetPositionAndRotation(position, Quaternion.Euler(0f, angle, 0f));
+        Vector3 parentScale = canvas.parent != null ? canvas.parent.lossyScale : Vector3.one;
+        canvas.localScale = new Vector3(worldScale / parentScale.x, worldScale / parentScale.y,
+            worldScale / parentScale.z);
+    }
 
     public int Rounds => BowlingGameManager.RoundCount;
     public bool IsPlaying => gameManager != null && gameManager.IsGameActive;
@@ -69,6 +135,13 @@ public class BowlingUIState : MonoBehaviour
     {
         BindCameras();
         BindScoreboard();
+        if (laneMode && finalPanel != null)
+        {
+            var template = FindComponent<TMP_Text>(finalPanel.transform, "TotalLabel");
+            finalActionAverage = CopyActionLabel(template, finalPanel.transform, "ActionAverage",
+                new Vector2(0f, -176f), new Vector2(900f, 70f), 43);
+        }
+
         if (bowlingReset == null)
         {
             bowlingReset = FindObjectOfType<BowlingReset>();
@@ -98,8 +171,19 @@ public class BowlingUIState : MonoBehaviour
         SubscribeToGame();
 
         RefreshScores(1);
+        if (laneMode)
+        {
+            var hint = FindComponent<TMP_Text>(transform, StartPanelPath + "/ControlHint");
+            if (hint != null)
+            {
+                hint.enableAutoSizing = true;
+                hint.fontSizeMax = hint.fontSize;
+                hint.text = "电脑 左键选球 / 空格投球\nVR 扳机选球 / 握把投球";
+            }
+        }
+
         SetText(shotScoreText, "请投球");
-        SetPanels(true, false, false);
+        SetPanels(!laneMode, false, false);
     }
 
     private void OnEnable()
@@ -116,6 +200,7 @@ public class BowlingUIState : MonoBehaviour
             gameManager.ShotStarted -= ShowCurrentRound;
             gameManager.ShotScored -= OnShotScored;
             gameManager.GameEnded -= ShowFinal;
+            gameManager.ActionScoresChanged -= RefreshActionScores;
         }
     }
 
@@ -134,6 +219,7 @@ public class BowlingUIState : MonoBehaviour
             gameManager.ShotStarted += ShowCurrentRound;
             gameManager.ShotScored += OnShotScored;
             gameManager.GameEnded += ShowFinal;
+            gameManager.ActionScoresChanged += RefreshActionScores;
         }
     }
 
@@ -160,28 +246,149 @@ public class BowlingUIState : MonoBehaviour
 
     private void BindScoreboard()
     {
-        GameObject scoreboard = GameObject.Find("BowlingScoreboard");
-        Transform panel = scoreboard != null
-            ? scoreboard.transform.Find("Canvas_Scoreboard/ScoreboardPanel")
-            : null;
-        if (panel == null)
+        var scoreboard = GameObject.Find("BowlingScoreboard");
+        var left = scoreboard != null ? scoreboard.transform.Find("Canvas_Scoreboard") : null;
+        if (left == null) return;
+
+        if (!laneMode)
         {
+            RegisterScoreboard(left);
             return;
         }
 
+        var enclosure = GameObject.Find("Hall enclosure");
+        var leftWall = enclosure != null ? enclosure.transform.Find("Left wall") : null;
+        if (leftWall != null && leftWall.TryGetComponent<BoxCollider>(out var leftSurface))
+            AnchorSideScoreboard(left, leftSurface, false);
+
+        var rightWall = enclosure != null ? enclosure.transform.Find("Right wall") : null;
+        Transform right = null;
+        if (rightWall != null && rightWall.TryGetComponent<BoxCollider>(out var rightSurface))
+        {
+            right = Instantiate(left, scoreboard.transform, false);
+            right.name = "Canvas_Scoreboard_Right";
+            AnchorSideScoreboard(right, rightSurface, true);
+        }
+
+        // Build the additional rows after cloning the original board.
+        RegisterScoreboard(left);
+        if (right != null) RegisterScoreboard(right);
+    }
+
+    private void RegisterScoreboard(Transform canvas)
+    {
+        var panel = canvas.Find("ScoreboardPanel");
+        if (panel == null) return;
+
+        var view = new ScoreboardView();
         for (int i = 0; i < Rounds; i++)
         {
             string round = (i + 1).ToString("00");
-            firstShotTexts[i] = FindComponent<TMP_Text>(panel, $"RollRow/Roll{round}A/Value");
-            secondShotTexts[i] = FindComponent<TMP_Text>(panel, $"RollRow/Roll{round}B/Value");
-            roundScoreTexts[i] = FindComponent<TMP_Text>(panel, $"TotalRow/Total{round}/Value");
-            roundHighlights[i] = Child(panel, $"HighlightRow/RoundHighlight{round}");
+            view.FirstShots[i] = FindComponent<TMP_Text>(panel, $"RollRow/Roll{round}A/Value");
+            view.SecondShots[i] = FindComponent<TMP_Text>(panel, $"RollRow/Roll{round}B/Value");
+            view.Totals[i] = FindComponent<TMP_Text>(panel, $"TotalRow/Total{round}/Value");
+            view.Highlights[i] = Child(panel, $"HighlightRow/RoundHighlight{round}");
+        }
+
+        if (laneMode) AddActionRow(panel, view);
+        scoreboards.Add(view);
+    }
+
+    private void AddActionRow(Transform panel, ScoreboardView view)
+    {
+        var rollRow = panel.Find("RollRow") as RectTransform;
+        if (rollRow == null) return;
+        var row = Instantiate(rollRow, panel, false);
+        row.name = "ActionCompletionRow";
+        row.anchoredPosition = new Vector2(rollRow.anchoredPosition.x, -270f);
+
+        var title = FindComponent<TMP_Text>(row, "RollsLabel");
+        SetText(title, "动作完成度");
+        view.ActionAverage = CopyActionLabel(title, row, "ActionAverage",
+            new Vector2(870f, 0f), new Vector2(205f, 105f), 35);
+
+        for (int index = 0; index < Rounds; index++)
+        {
+            string round = (index + 1).ToString("00");
+            for (int shot = 0; shot < 2; shot++)
+            {
+                string suffix = shot == 0 ? "A" : "B";
+                var score = FindComponent<TMP_Text>(row, $"Roll{round}{suffix}/Value");
+                view.ActionShots[index, shot] = score;
+                if (score == null) continue;
+                score.enableAutoSizing = true;
+                score.fontSizeMin = 26;
+                score.fontSizeMax = score.fontSize;
+                score.text = "—";
+            }
+
+            var highlight = view.Highlights[index] != null
+                ? view.Highlights[index].transform as RectTransform
+                : null;
+            if (highlight != null)
+            {
+                highlight.sizeDelta += Vector2.up * 115f;
+                highlight.anchoredPosition -= Vector2.up * 57.5f;
+            }
         }
     }
+
+    private static TMP_Text CopyActionLabel(TMP_Text template, Transform parent, string name,
+        Vector2 position, Vector2 size, int fontSize)
+    {
+        if (template == null) return null;
+        var label = Instantiate(template, parent, false);
+        label.name = name;
+        label.text = "—";
+        label.fontSize = fontSize;
+        label.rectTransform.anchoredPosition = position;
+        label.rectTransform.sizeDelta = size;
+        return label;
+    }
+
+    private void RefreshActionScores()
+    {
+        if (!laneMode || gameManager == null) return;
+        var average = gameManager.GetAverageActionScore();
+        foreach (var scoreboard in scoreboards)
+        {
+            SetText(scoreboard.ActionAverage, gameManager.IsGameActive ? "" : $"平均 {FormatActionScore(average)}");
+            for (int round = 0; round < Rounds; round++)
+            for (int shot = 0; shot < 2; shot++)
+                SetText(scoreboard.ActionShots[round, shot], FormatActionScore(gameManager.GetActionScore(round + 1, shot + 1)));
+        }
+
+        SetText(finalActionAverage, $"动作平均分 {FormatActionScore(average)}");
+    }
+
+    private static string FormatActionScore(float? score) =>
+        score.HasValue ? score.Value.ToString("0.#", CultureInfo.InvariantCulture) : "—";
 
     private void Update()
     {
         if (IsPlaying)
+        {
+            if (laneMode && gameManager.ActiveLane != null)
+            {
+                var player = Player.instance;
+                bool tracked = SteamVR_Input.initialized && player != null &&
+                    (IsTracked(player.leftHand) || IsTracked(player.rightHand));
+                if (tracked)
+                {
+                    UpdateGrabRay(player.leftHand, ref leftMenuRay);
+                    UpdateGrabRay(player.rightHand, ref rightMenuRay);
+                }
+                else
+                {
+                    HideMenuRays();
+                    UpdateDesktopBallInput(player);
+                }
+            }
+            else HideMenuRays();
+            return;
+        }
+
+        if (laneMode && offeredLane == null && !showingFinal)
         {
             HideMenuRays();
             return;
@@ -189,7 +396,8 @@ public class BowlingUIState : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
         {
-            StartNewGame();
+            if (laneMode && showingFinal) BackToStart();
+            else StartNewGame();
             return;
         }
 
@@ -204,11 +412,8 @@ public class BowlingUIState : MonoBehaviour
             Player player = Player.instance;
             if (player != null)
             {
-                UpdateMenuHand(player.leftHand, ref leftMenuRay);
-                if (!IsPlaying)
-                {
+                if (!UpdateMenuHand(player.leftHand, ref leftMenuRay) && !IsPlaying)
                     UpdateMenuHand(player.rightHand, ref rightMenuRay);
-                }
                 return;
             }
         }
@@ -216,13 +421,89 @@ public class BowlingUIState : MonoBehaviour
         HideMenuRays();
     }
 
-    private void UpdateMenuHand(Hand hand, ref LineRenderer line)
+    private static bool IsTracked(Hand hand) =>
+        hand != null && hand.isActiveAndEnabled && hand.trackedObject != null && hand.trackedObject.isValid;
+
+    private void UpdateGrabRay(Hand hand, ref LineRenderer line)
     {
-        if (hand == null || !hand.isActiveAndEnabled || hand.trackedObject == null ||
-            !hand.trackedObject.isValid)
+        if (!IsTracked(hand))
         {
             if (line != null) line.enabled = false;
             return;
+        }
+
+        if (hand.currentAttachedObject != null)
+        {
+            if (line != null) line.enabled = false;
+            if (hand.grabGripAction != null && hand.grabGripAction.GetStateDown(hand.handType) &&
+                hand.currentAttachedObject.TryGetComponent<BowlingThrowable>(out var held))
+                held.ThrowFromHand(hand);
+            return;
+        }
+
+        const float reach = 3f;
+        var ray = new Ray(hand.transform.position, hand.transform.forward);
+        var player = Player.instance;
+        var hit = FindFirstSolidHit(ray, reach, player);
+        var target = hit.rigidbody != null ? hit.rigidbody.GetComponent<BowlingThrowable>() : null;
+        bool canGrab = target != null && target.CanRayGrab;
+
+        if (line == null) line = CreateMenuRay(hand.transform);
+        if (line != null)
+        {
+            line.enabled = true;
+            line.startColor = line.endColor = canGrab ? Color.green : Color.cyan;
+            line.SetPosition(0, ray.origin);
+            line.SetPosition(1, ray.GetPoint(hit.collider != null ? hit.distance : reach));
+        }
+
+        if (canGrab && hand.uiInteractAction != null && hand.uiInteractAction.GetStateDown(hand.handType))
+            target.RayGrab(hand);
+    }
+
+    private void UpdateDesktopBallInput(Player player)
+    {
+        if (player == null) return;
+        var hand = player.hands.FirstOrDefault(candidate => candidate != null && candidate.isActiveAndEnabled &&
+            candidate.noSteamVRFallbackCamera != null);
+        if (hand == null) return;
+
+        if (hand.currentAttachedObject != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Space) &&
+                hand.currentAttachedObject.TryGetComponent<BowlingThrowable>(out var ball))
+                ball.ThrowFromHand(hand);
+            return;
+        }
+
+        if (!Input.GetMouseButtonDown(0)) return;
+        var ray = hand.noSteamVRFallbackCamera.ScreenPointToRay(Input.mousePosition);
+        var hit = FindFirstSolidHit(ray, 3f, player);
+        if (hit.rigidbody != null && hit.rigidbody.TryGetComponent<BowlingThrowable>(out var target) && target.CanRayGrab)
+            target.RayGrab(hand);
+    }
+
+    private static RaycastHit FindFirstSolidHit(Ray ray, float reach, Player player)
+    {
+        RaycastHit nearest = default;
+        float nearestDistance = reach;
+        foreach (var contact in Physics.RaycastAll(ray, reach, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (contact.distance > nearestDistance ||
+                (player != null && contact.collider.transform.IsChildOf(player.transform))) continue;
+            nearest = contact;
+            nearestDistance = contact.distance;
+        }
+
+        return nearest;
+    }
+
+    private bool UpdateMenuHand(Hand hand, ref LineRenderer line)
+    {
+        if (!IsTracked(hand))
+        {
+            if (line != null) line.enabled = false;
+            return false;
         }
 
         Ray ray = new Ray(hand.transform.position, hand.transform.forward);
@@ -242,11 +523,11 @@ public class BowlingUIState : MonoBehaviour
             line.SetPosition(1, ray.GetPoint(distance));
         }
 
-        if (target != null && hand.uiInteractAction != null &&
-            hand.uiInteractAction.GetStateDown(hand.handType))
-        {
-            target.onClick.Invoke();
-        }
+        if (target == null || hand.uiInteractAction == null ||
+            !hand.uiInteractAction.GetStateDown(hand.handType)) return false;
+
+        target.onClick.Invoke();
+        return true;
     }
 
     private LineRenderer CreateMenuRay(Transform hand)
@@ -295,6 +576,12 @@ public class BowlingUIState : MonoBehaviour
     private Button FindMenuButton(Ray ray, out float nearestDistance)
     {
         nearestDistance = 10f;
+        if (laneMode)
+        {
+            var obstacle = FindFirstSolidHit(ray, nearestDistance, Player.instance);
+            if (obstacle.collider != null) nearestDistance = obstacle.distance;
+        }
+
         Button target = null;
         foreach (Button button in menuButtons)
         {
@@ -324,19 +611,36 @@ public class BowlingUIState : MonoBehaviour
 
     public void BackToStart()
     {
-        StartNewGame();
+        if (!laneMode)
+        {
+            StartNewGame();
+            return;
+        }
+
+        if (gameManager == null || IsPlaying || !showingFinal) return;
+        showingFinal = false;
+        gameManager.SelectLane(null);
+        HideMenuRays();
+        ShowLaneSelection();
     }
 
     private void StartNewGame()
     {
-        if (gameManager != null && !IsPlaying)
+        if (gameManager == null || IsPlaying) return;
+        if (laneMode)
         {
-            bowlingReset.StartNewGame();
+            var lane = offeredLane;
+            if (showingFinal || !lane || lane.Rack.HasHeldBall) return;
+            gameManager.SelectLane(lane);
+            MoveToLane(lane);
         }
+
+        bowlingReset.StartNewGame();
     }
 
     private void ShowPlay()
     {
+        showingFinal = false;
         HideMenuRays();
         RefreshScores(gameManager.CurrentRound);
         SetPanels(false, true, false);
@@ -393,11 +697,14 @@ public class BowlingUIState : MonoBehaviour
         SetText(totalScoreText, "000");
         SetText(pinsText, "0 / " + BowlingGameManager.PinsPerRound);
         SetText(finalScoreText, "000");
-        for (int i = 0; i < Rounds; i++)
+        foreach (var scoreboard in scoreboards)
         {
-            SetText(firstShotTexts[i], "0");
-            SetText(secondShotTexts[i], "0");
-            SetText(roundScoreTexts[i], "0");
+            for (int i = 0; i < Rounds; i++)
+            {
+                SetText(scoreboard.FirstShots[i], "0");
+                SetText(scoreboard.SecondShots[i], "0");
+                SetText(scoreboard.Totals[i], "0");
+            }
         }
         SetPanels(true, false, false);
         Debug.Log("[Bowling] 已重置到开始界面");
@@ -405,11 +712,13 @@ public class BowlingUIState : MonoBehaviour
 
     public void ShowFinal()
     {
+        showingFinal = true;
         if (gameManager != null)
         {
             SetText(finalScoreText, gameManager.TotalScore.ToString("000"));
         }
 
+        RefreshActionScores();
         SetPanels(false, true, true);
     }
 
@@ -417,14 +726,21 @@ public class BowlingUIState : MonoBehaviour
     {
         SetText(totalScoreText, gameManager.TotalScore.ToString("000"));
         SetText(pinsText, $"{gameManager.GetRoundScore(round)} / {BowlingGameManager.PinsPerRound}");
+        RefreshActionScores();
 
         for (int i = 0; i < Rounds; i++)
         {
             int roundNumber = i + 1;
-            SetText(firstShotTexts[i], gameManager.GetShotScore(roundNumber, 1).ToString());
-            SetText(secondShotTexts[i], gameManager.GetShotScore(roundNumber, 2).ToString());
-            SetText(roundScoreTexts[i], gameManager.GetRoundScore(roundNumber).ToString());
-            SetVisible(roundHighlights[i], roundNumber == gameManager.CurrentRound);
+            string first = gameManager.GetShotScore(roundNumber, 1).ToString();
+            string second = gameManager.GetShotScore(roundNumber, 2).ToString();
+            string total = gameManager.GetRoundScore(roundNumber).ToString();
+            foreach (var scoreboard in scoreboards)
+            {
+                SetText(scoreboard.FirstShots[i], first);
+                SetText(scoreboard.SecondShots[i], second);
+                SetText(scoreboard.Totals[i], total);
+                SetVisible(scoreboard.Highlights[i], roundNumber == gameManager.CurrentRound);
+            }
         }
     }
 
@@ -477,3 +793,4 @@ public class BowlingUIState : MonoBehaviour
         }
     }
 }
+

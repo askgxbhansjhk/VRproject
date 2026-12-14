@@ -39,6 +39,10 @@ public class MainMenuController : MonoBehaviour
     [Header("模块数据（由 MainMenuBuilder 填充）")]
     [SerializeField] private List<ModuleEntry> modules = new List<ModuleEntry>();
 
+    [Header("页面（由 MainMenuBuilder 接线）")]
+    [SerializeField] private GameObject welcomePage;
+    [SerializeField] private GameObject[] modulePages = new GameObject[0];
+
     [Header("场景引用")]
     [SerializeField] private TMP_Text hintText;
     [SerializeField] private string defaultHint = "指向卡片并扣动扳机 · 或鼠标点击";
@@ -46,6 +50,7 @@ public class MainMenuController : MonoBehaviour
     private Camera eventCam;
     private Button[] sceneButtons = new Button[0];
     private Coroutine hintRoutine;
+    private Coroutine pageTransition;
     private Color hintBaseColor = Color.white;
     private bool sceneLoading;
     private LineRenderer leftMenuRay;
@@ -60,6 +65,128 @@ public class MainMenuController : MonoBehaviour
         {
             hintBaseColor = hintText.color;
             hintText.text = defaultHint;
+        }
+        SetPageImmediate(welcomePage);
+    }
+
+    // ———————————————————————— 页面导航 ————————————————————————
+
+    /// <summary>欢迎页 → 指定模块页（体验=0，学习=1）。</summary>
+    public void SelectModule(int index)
+    {
+        if (index < 0 || index >= modulePages.Length || modulePages[index] == null)
+        {
+            return;
+        }
+        ShowPage(modulePages[index]);
+    }
+
+    /// <summary>模块页 → 欢迎页。</summary>
+    public void ShowWelcomePage()
+    {
+        ShowPage(welcomePage);
+    }
+
+    /// <summary>预留位点击：只提示，不跳转。</summary>
+    public void ShowComingSoon()
+    {
+        ShowHint("该场景筹备中 · 敬请期待");
+    }
+
+    private GameObject FindActivePage()
+    {
+        if (welcomePage != null && welcomePage.activeSelf)
+        {
+            return welcomePage;
+        }
+        foreach (GameObject page in modulePages)
+        {
+            if (page != null && page.activeSelf)
+            {
+                return page;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>不播动画地直接切到指定页（初始化用）。</summary>
+    private void SetPageImmediate(GameObject page)
+    {
+        SetPageActive(welcomePage, page == welcomePage);
+        foreach (GameObject modulePage in modulePages)
+        {
+            SetPageActive(modulePage, modulePage == page);
+        }
+        if (page != null)
+        {
+            CanvasGroup group = page.GetComponent<CanvasGroup>();
+            if (group != null) group.alpha = 1f;
+            page.transform.localScale = Vector3.one;
+        }
+    }
+
+    /// <summary>翻页：旧页淡出缩小 → 新页放大淡入。</summary>
+    private void ShowPage(GameObject target)
+    {
+        if (target == null || pageTransition != null)
+        {
+            return;
+        }
+        pageTransition = StartCoroutine(PageFlipRoutine(target));
+    }
+
+    private IEnumerator PageFlipRoutine(GameObject target)
+    {
+        GameObject current = FindActivePage();
+        if (current == target)
+        {
+            pageTransition = null;
+            yield break;
+        }
+
+        // 旧页淡出 + 轻微缩小
+        if (current != null)
+        {
+            CanvasGroup group = current.GetComponent<CanvasGroup>();
+            Transform tf = current.transform;
+            const float outTime = 0.12f;
+            float t = 0f;
+            while (t < outTime)
+            {
+                t += Time.deltaTime;
+                float k = 1f - Mathf.Clamp01(t / outTime);
+                if (group != null) group.alpha = k;
+                tf.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, k);
+                yield return null;
+            }
+            current.SetActive(false);
+        }
+
+        // 新页淡入 + 放大
+        SetPageActive(target, true);
+        CanvasGroup targetGroup = target.GetComponent<CanvasGroup>();
+        Transform targetTf = target.transform;
+        const float inTime = 0.15f;
+        float elapsed = 0f;
+        while (elapsed < inTime)
+        {
+            elapsed += Time.deltaTime;
+            float k = Mathf.Clamp01(elapsed / inTime);
+            if (targetGroup != null) targetGroup.alpha = k;
+            targetTf.localScale = Vector3.one * Mathf.Lerp(0.96f, 1f, k);
+            yield return null;
+        }
+        if (targetGroup != null) targetGroup.alpha = 1f;
+        targetTf.localScale = Vector3.one;
+
+        pageTransition = null;
+    }
+
+    private static void SetPageActive(GameObject page, bool active)
+    {
+        if (page != null && page.activeSelf != active)
+        {
+            page.SetActive(active);
         }
     }
 

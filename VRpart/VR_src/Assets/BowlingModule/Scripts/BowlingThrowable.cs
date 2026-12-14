@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using Valve.VR.InteractionSystem;
 
@@ -7,11 +5,89 @@ public class BowlingThrowable : Throwable
 {
     [SerializeField] private BowlingScore bowlingScore;
 
-    private bool CanGrabBall => bowlingScore == null || bowlingScore.CanBeginShot;
+    private BowlingBallRack rack;
+    private Hand rayHand;
+    private int selectedFrame;
+    private Vector3 buttonVelocity;
+    private Vector3 buttonAngularVelocity;
+
+    private bool CanGrabBall => rack != null ? rack.CanTake(rigidbody) :
+        bowlingScore == null || bowlingScore.CanBeginShot;
+
+    public void ConfigureRack(BowlingBallRack owner, BowlingScore scoring)
+    {
+        rack = owner;
+        bowlingScore = scoring;
+    }
+
+    public bool CanRayGrab => rack != null && CanGrabBall && !attached;
+
+    public void RayGrab(Hand hand)
+    {
+        if (!CanRayGrab || hand == null || hand.currentAttachedObject != null) return;
+        rayHand = hand;
+        selectedFrame = Time.frameCount;
+        hand.AttachObject(gameObject, GrabTypes.Scripted,
+            attachmentFlags | Hand.AttachmentFlags.ParentToHand | Hand.AttachmentFlags.SnapOnAttach |
+            Hand.AttachmentFlags.TurnOnKinematic, attachmentOffset);
+        if (hand.currentAttachedObject != gameObject)
+        {
+            rayHand = null;
+        }
+        else
+        {
+            hand.HideGrabHint();
+            rack.NotifyGrab(rigidbody);
+        }
+    }
+
+    public void ThrowFromHand(Hand hand)
+    {
+        if (rayHand != hand || !attached || Time.frameCount == selectedFrame) return;
+        if (hand.noSteamVRFallbackCamera)
+        {
+            buttonVelocity = Vector3.forward * 4f;
+            buttonAngularVelocity = Vector3.zero;
+        }
+        else if (hand.trackedObject != null && hand.trackedObject.isValid)
+        {
+            GetReleaseVelocities(hand, out buttonVelocity, out buttonAngularVelocity);
+        }
+        else
+        {
+            buttonVelocity = buttonAngularVelocity = Vector3.zero;
+        }
+
+        if (buttonVelocity.z < .55f)
+        {
+            var aim = Vector3.ProjectOnPlane(hand.transform.forward, Vector3.up).normalized;
+            buttonVelocity = (aim.z > .2f ? aim : Vector3.forward) * 4f;
+        }
+
+        if (rack.TryThrow(rigidbody, buttonVelocity))
+            hand.DetachObject(gameObject, restoreOriginalParent);
+    }
+
+    public void CancelRayHold()
+    {
+        if (rayHand != null && attached) rayHand.DetachObject(gameObject, restoreOriginalParent);
+    }
+
+    protected override void HandAttachedUpdate(Hand hand)
+    {
+        // A ray selection remains attached when the selection button is released.
+        if (rayHand == hand)
+        {
+            onHeldUpdate?.Invoke(hand);
+            return;
+        }
+
+        base.HandAttachedUpdate(hand);
+    }
 
     protected override void OnHandHoverBegin(Hand hand)
     {
-        if (CanGrabBall)
+        if (rack == null && CanGrabBall)
         {
             base.OnHandHoverBegin(hand);
         }
@@ -19,7 +95,7 @@ public class BowlingThrowable : Throwable
 
     protected override void HandHoverUpdate(Hand hand)
     {
-        if (CanGrabBall)
+        if (rack == null && CanGrabBall)
         {
             base.HandHoverUpdate(hand);
         }
@@ -36,8 +112,24 @@ public class BowlingThrowable : Throwable
 
     protected override void OnDetachedFromHand(Hand hand)
     {
+        if (rack != null)
+        {
+            bool launched = rack.IsShotBall(rigidbody);
+            if (!launched) rack.NotifyUnthrownDetach(rigidbody);
+            attached = false;
+            rayHand = null;
+            onDetachFromHand?.Invoke();
+            hand.HoverUnlock(null);
+            rigidbody.interpolation = hadInterpolation;
+            if (velocityEstimator != null) velocityEstimator.FinishEstimatingVelocity();
+            rigidbody.velocity = launched ? buttonVelocity : Vector3.zero;
+            rigidbody.angularVelocity = launched ? buttonAngularVelocity : Vector3.zero;
+            return;
+        }
+
         // SteamVR 换手时也会触发脱离，先确认玩家松开了抓球键。
         bool releasedByPlayer = attached && hand.IsGrabEnding(gameObject);
+
         bool allowThrow = !releasedByPlayer || bowlingScore == null || bowlingScore.TryBeginShot();
         base.OnDetachedFromHand(hand);
 
@@ -51,7 +143,7 @@ public class BowlingThrowable : Throwable
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (!isActiveAndEnabled || attached || bowlingScore == null)
+        if (!isActiveAndEnabled || attached || bowlingScore == null || (rack != null && !rack.IsShotBall(rigidbody)))
         {
             return;
         }

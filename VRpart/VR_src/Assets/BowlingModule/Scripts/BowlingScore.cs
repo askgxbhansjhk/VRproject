@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -41,20 +42,34 @@ public class BowlingScore : MonoBehaviour
             }
         }
 
-        GameObject[] pins = GameObject.FindGameObjectsWithTag("Pin");
+        RefreshPinBounds();
+    }
+
+    private void RefreshPinBounds()
+    {
+        var pins = CurrentPins().ToArray();
+        hasPinRack = pins.Length > 0;
         if (pins.Length == 0)
         {
             return;
         }
 
-        hasPinRack = true;
         pinRackBounds = new Bounds(pins[0].transform.position, Vector3.zero);
-        foreach (GameObject pin in pins)
+        foreach (Rigidbody pin in pins)
         {
             pinRackBounds.Encapsulate(pin.transform.position);
         }
 
         pinRackBounds.Expand(2f * PinRackMargin);
+    }
+
+    private IEnumerable<Rigidbody> CurrentPins()
+    {
+        if (gameManager != null && gameManager.ActiveLane != null)
+            return gameManager.ActiveLane.Pins.Where(pin => pin && pin.gameObject.activeInHierarchy);
+
+        return GameObject.FindGameObjectsWithTag("Pin")
+            .Select(pin => pin.GetComponent<Rigidbody>()).Where(pin => pin != null);
     }
 
     private void OnEnable()
@@ -104,7 +119,9 @@ public class BowlingScore : MonoBehaviour
         TryBeginShot();
     }
 
-    public bool TryBeginShot()
+    public bool TryBeginShot() => TryBeginShot(null);
+
+    public bool TryBeginShot(Rigidbody releasedBall)
     {
         if (!CanBeginShot)
         {
@@ -116,6 +133,7 @@ public class BowlingScore : MonoBehaviour
             return false;
         }
 
+        if (releasedBall != null) ballBody = releasedBall;
         if (ballBody != null && ballBody.TryGetComponent(out BowlingPhysicsAudio ballAudio))
         {
             ballAudio.BeginRollingShot();
@@ -153,7 +171,7 @@ public class BowlingScore : MonoBehaviour
         }
 
         Rigidbody otherBody = collision.rigidbody;
-        if (otherBody != null && otherBody.CompareTag("Pin"))
+        if (otherBody != null && CurrentPins().Contains(otherBody))
         {
             NotifyPinHit(otherBody.position);
             return;
@@ -204,37 +222,27 @@ public class BowlingScore : MonoBehaviour
 
         waitingForPinHit = false;
 
-        var pins = new List<Rigidbody>();
-        foreach (GameObject pin in GameObject.FindGameObjectsWithTag("Pin"))
-        {
-            if (pin.TryGetComponent<Rigidbody>(out Rigidbody body))
-            {
-                pins.Add(body);
-            }
-        }
+        var pins = CurrentPins().ToArray();
 
         if (gameManager != null && hitPosition.HasValue)
         {
-            gameManager.PlayPinCrash(hitPosition.Value, pins.Count);
+            gameManager.PlayPinCrash(hitPosition.Value, pins.Length);
         }
 
-        pinSettlement = StartCoroutine(WaitForPinsToSettle(pins.ToArray()));
+        pinSettlement = StartCoroutine(WaitForPinsToSettle(pins));
     }
 
     private int CountKnockedPins(List<Rigidbody> knockedPins = null)
     {
         int count = 0;
 
-        foreach (GameObject pin in GameObject.FindGameObjectsWithTag("Pin"))
+        foreach (Rigidbody pin in CurrentPins())
         {
             float tilt = Vector3.Angle(pin.transform.up, Vector3.up);
             if (HasPinFallenOffLane(pin.transform) || tilt >= 45f)
             {
                 count++;
-                if (knockedPins != null && pin.TryGetComponent<Rigidbody>(out Rigidbody body))
-                {
-                    knockedPins.Add(body);
-                }
+                knockedPins?.Add(pin);
             }
         }
 
@@ -347,6 +355,7 @@ public class BowlingScore : MonoBehaviour
     public void ResetScore()
     {
         CancelPendingShot();
+        RefreshPinBounds();
         knockedPinsThisShot.Clear();
         ShowScoreText("请投球");
     }
@@ -365,4 +374,5 @@ public class BowlingScore : MonoBehaviour
         Debug.Log($"击倒 {CountKnockedPins()} 个");
     }
 }
+
 

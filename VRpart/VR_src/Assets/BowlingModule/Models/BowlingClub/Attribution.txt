@@ -1,0 +1,9 @@
+Bowling Club by tiunov.se
+Source: https://sketchfab.com/3d-models/bowling-club-0b8fae45fcda4fe78f93bb2a899401a6
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: Converted from GLB to FBX and added lane alignment markers. The Unity scene aligns gameplay collision and hides the decorative pins on the playable lane.
+The playable ball and pins reuse the original meshes and materials. Unity lights follow the original overhead fixture layout.
+
+Environment panorama: Footprint Court by HDR Labs. Source: https://github.com/KhronosGroup/glTF-Sample-Environments/blob/main/footprint_court.hdr

@@ -402,38 +402,53 @@ namespace Modules.Editor
                 AddImage(canvasGo.transform, "AccentBar", new Vector2(1320f, 10f),
                     Accent, roundedSprite, true, new Vector2(0f, 482f));
 
-                // 标题区
-                Label(canvasGo.transform, "Title", "健康生活馆",
-                    new Vector2(-60f, 375f), new Vector2(1100f, 120f), 112, Ink, TextAlignmentOptions.Left);
-                Label(canvasGo.transform, "Subtitle", "为久坐的你，找到动起来的理由",
-                    new Vector2(-60f, 285f), new Vector2(1100f, 60f), 52, Muted, TextAlignmentOptions.Left);
-                AddImage(canvasGo.transform, "Divider", new Vector2(1240f, 3f),
-                    Divider, null, false, new Vector2(0f, 230f));
+                // 底部操作提示（两页共用）
+                var hint = Label(canvasGo.transform, "HintText", "指向卡片并扣动扳机 · 或鼠标点击",
+                    new Vector2(0f, -430f), new Vector2(1200f, 64f), 48, Muted, TextAlignmentOptions.Center);
 
-                // 两张模块卡
-                var experienceCard = BuildModuleCard(canvasGo.transform,
-                    new Vector2(-320f, -20f), "体验模块", "沉浸式运动体验", Accent);
-                var learningCard = BuildModuleCard(canvasGo.transform,
-                    new Vector2(320f, -20f), "学习模块", "舒缓身心课程",
+                // —— 欢迎页：欢迎文字 + 两个模块入口
+                var welcomePage = MakePage(canvasGo.transform, "Page_Welcome");
+                Label(welcomePage.transform, "Title", "健康生活馆",
+                    new Vector2(0f, 345f), new Vector2(1300f, 120f), 112, Ink, TextAlignmentOptions.Center);
+                Label(welcomePage.transform, "WelcomeLine", "欢迎回来！今天也要动起来哦",
+                    new Vector2(0f, 238f), new Vector2(1300f, 64f), 52, Muted, TextAlignmentOptions.Center);
+                Label(welcomePage.transform, "CtaLine", "选择下方模块，开始今天的小运动",
+                    new Vector2(0f, 162f), new Vector2(1300f, 54f), 46, Muted, TextAlignmentOptions.Center);
+                var experienceCard = BuildModuleCardButton(welcomePage.transform,
+                    new Vector2(-320f, -85f), "体验模块", "沉浸式运动体验", Accent);
+                var learningCard = BuildModuleCardButton(welcomePage.transform,
+                    new Vector2(320f, -85f), "学习模块", "舒缓身心课程",
                     new Color(0.36f, 0.62f, 0.78f));
 
-                var experienceButton = BuildSceneButton(experienceCard, "保龄球",
-                    new Vector2(0f, -55f), true);
-                Label(experienceCard, "SceneHint", "投球击瓶 · 沉浸式运动",
-                    new Vector2(0f, -150f), new Vector2(520f, 54f), 40, Muted, TextAlignmentOptions.Center);
-                var learningButton = BuildSceneButton(learningCard, "太极 · 敬请期待",
-                    new Vector2(0f, -55f), false);
-                Label(learningCard, "SceneHint", "舒缓筋骨 · 专注呼吸",
-                    new Vector2(0f, -150f), new Vector2(520f, 54f), 40, Muted, TextAlignmentOptions.Center);
+                // —— 体验模块页：保龄球 + 两个预留位
+                var experiencePage = MakePage(canvasGo.transform, "Page_Module_Experience");
+                var expBack = BuildModulePageHeader(experiencePage.transform, "体验模块", "沉浸式运动体验");
+                var expBowling = BuildSceneCardButton(experiencePage.transform,
+                    new Vector2(-450f, -60f), "保龄球", "投球击瓶 · 沉浸式运动", true);
+                var expSlotA = BuildPlaceholderCard(experiencePage.transform, new Vector2(0f, -60f), "SlotA");
+                var expSlotB = BuildPlaceholderCard(experiencePage.transform, new Vector2(450f, -60f), "SlotB");
 
-                // 底部操作提示
-                var hint = Label(canvasGo.transform, "HintText", "指向卡片并扣动扳机 · 或鼠标点击",
-                    new Vector2(0f, -430f), new Vector2(1200f, 60f), 44, Muted, TextAlignmentOptions.Center);
+                // —— 学习模块页：太极（暂不可用）+ 两个预留位
+                var learningPage = MakePage(canvasGo.transform, "Page_Module_Learning");
+                var learnBack = BuildModulePageHeader(learningPage.transform, "学习模块", "舒缓身心课程");
+                var learnTaiChi = BuildSceneCardButton(learningPage.transform,
+                    new Vector2(-450f, -60f), "太极", "舒缓筋骨 · 专注呼吸", false);
+                var learnSlotA = BuildPlaceholderCard(learningPage.transform, new Vector2(0f, -60f), "SlotA");
+                var learnSlotB = BuildPlaceholderCard(learningPage.transform, new Vector2(450f, -60f), "SlotB");
 
-                // 控制器 + 模块数据接线
+                // 默认只显示欢迎页
+                learningPage.SetActive(false);
+                experiencePage.SetActive(false);
+
+                // 控制器 + 模块数据 / 页面引用接线
                 var controller = root.AddComponent<MainMenuController>();
                 var so = new SerializedObject(controller);
                 so.FindProperty("hintText").objectReferenceValue = hint;
+                so.FindProperty("welcomePage").objectReferenceValue = welcomePage;
+                var pageProps = so.FindProperty("modulePages");
+                pageProps.arraySize = 2;
+                pageProps.GetArrayElementAtIndex(0).objectReferenceValue = experiencePage;
+                pageProps.GetArrayElementAtIndex(1).objectReferenceValue = learningPage;
                 var modules = so.FindProperty("modules");
                 modules.arraySize = 2;
                 FillModule(modules.GetArrayElementAtIndex(0), "体验模块", "沉浸式运动体验",
@@ -442,9 +457,18 @@ namespace Modules.Editor
                     ("太极", "TaiChi", "舒缓筋骨 · 专注呼吸", false));
                 so.ApplyModifiedPropertiesWithoutUndo();
 
-                // 按钮 → 场景名接线
-                WireSceneButton(experienceButton, controller, "BowlingMain", log);
-                WireSceneButton(learningButton, controller, "TaiChi", log);
+                // 按钮接线
+                WireIntButton(experienceCard, controller.SelectModule, 0, log);
+                WireIntButton(learningCard, controller.SelectModule, 1, log);
+                WireVoidButton(expBack, controller.ShowWelcomePage, log);
+                WireVoidButton(learnBack, controller.ShowWelcomePage, log);
+                WireSceneButton(expBowling, controller, "BowlingMain", log);
+                WireSceneButton(learnTaiChi, controller, "TaiChi", log);
+                WireVoidButton(expSlotA, controller.ShowComingSoon, log);
+                WireVoidButton(expSlotB, controller.ShowComingSoon, log);
+                WireVoidButton(learnSlotA, controller.ShowComingSoon, log);
+                WireVoidButton(learnSlotB, controller.ShowComingSoon, log);
+                log.Add("pages=Welcome/Module_Experience/Module_Learning 共 3 页");
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath, out bool success);
                 if (!success || prefab == null) throw new Exception("SaveAsPrefabAsset failed: " + PrefabPath);
@@ -456,37 +480,129 @@ namespace Modules.Editor
             }
         }
 
-        private static Transform BuildModuleCard(Transform parent, Vector2 pos,
-            string title, string subtitle, Color accent)
+        /// <summary>创建一页：全尺寸 RectTransform + CanvasGroup（供翻页淡入淡出）。</summary>
+        private static GameObject MakePage(Transform parent, string name)
         {
-            var card = AddImage(parent, "Card_" + title, new Vector2(600f, 470f), Mint,
-                roundedSprite, true, pos);
-
-            AddImage(card.transform, "Dot", new Vector2(34f, 34f), accent,
-                roundedSprite, true, new Vector2(-230f, 172f));
-            Label(card.transform, "Title", title,
-                new Vector2(-10f, 172f), new Vector2(380f, 76f), 60, Ink, TextAlignmentOptions.Left);
-            Label(card.transform, "Subtitle", subtitle,
-                new Vector2(0f, 100f), new Vector2(520f, 60f), 46, Muted, TextAlignmentOptions.Center);
-            return card.transform;
+            var page = new GameObject(name, typeof(RectTransform), typeof(CanvasGroup));
+            page.transform.SetParent(parent, false);
+            var rt = page.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(1400f, 1000f);
+            return page;
         }
 
-        private static Button BuildSceneButton(Transform card, string label,
-            Vector2 pos, bool available)
+        /// <summary>欢迎页模块卡：整卡可点，带"点击进入"。</summary>
+        private static Button BuildModuleCardButton(Transform page, Vector2 pos,
+            string title, string subtitle, Color accent)
         {
-            var go = AddImage(card, "SceneButton", new Vector2(500f, 110f),
-                available ? Accent : Disabled, roundedSprite, true, pos);
-            go.GetComponent<Image>().raycastTarget = true;
-
-            var button = go.AddComponent<Button>();
+            var card = AddImage(page, "Card_" + title, new Vector2(600f, 430f), Mint,
+                roundedSprite, true, pos);
+            card.GetComponent<Image>().raycastTarget = true;
+            var button = card.AddComponent<Button>();
             var colors = button.colors;
-            colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
-            colors.pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+            colors.highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f);
+            colors.pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
             button.colors = colors;
 
-            Label(go.transform, "Label", label, Vector2.zero, new Vector2(480f, 96f),
-                54, available ? Color.white : DisabledText, TextAlignmentOptions.Center);
+            AddImage(card.transform, "Dot", new Vector2(36f, 36f), accent,
+                roundedSprite, true, new Vector2(-240f, 155f));
+            Label(card.transform, "Title", title,
+                new Vector2(-10f, 155f), new Vector2(420f, 76f), 60, Ink, TextAlignmentOptions.Left);
+            Label(card.transform, "Subtitle", subtitle,
+                new Vector2(0f, 55f), new Vector2(540f, 64f), 48, Muted, TextAlignmentOptions.Center);
+            Label(card.transform, "Enter", "点击进入",
+                new Vector2(0f, -125f), new Vector2(540f, 64f), 46, accent, TextAlignmentOptions.Center);
             return button;
+        }
+
+        /// <summary>模块页头部：返回按钮 + 模块标题/副标题 + 分隔线；返回返回按钮供接线。</summary>
+        private static Button BuildModulePageHeader(Transform page, string title, string subtitle)
+        {
+            // 返回按钮靠左上角，标题居中，避免两者重叠
+            var back = BuildSmallButton(page, "BackButton", "返回",
+                new Vector2(-580f, 400f), new Vector2(180f, 80f));
+            back.GetComponentInChildren<TMP_Text>().fontSize = 48f;
+            Label(page, "ModuleTitle", title,
+                new Vector2(0f, 400f), new Vector2(900f, 88f), 76, Ink, TextAlignmentOptions.Center);
+            Label(page, "ModuleSubtitle", subtitle,
+                new Vector2(0f, 298f), new Vector2(1250f, 62f), 50, Muted, TextAlignmentOptions.Center);
+            AddImage(page, "Divider", new Vector2(1240f, 3f), Divider, null, false, new Vector2(0f, 245f));
+            return back;
+        }
+
+        /// <summary>场景卡：可用=绿色点缀+点击进入；不可用=灰点缀+敬请期待。</summary>
+        private static Button BuildSceneCardButton(Transform page, Vector2 pos,
+            string title, string subtitle, bool available)
+        {
+            var card = AddImage(page, "Scene_" + title, new Vector2(420f, 460f), Mint,
+                roundedSprite, true, pos);
+            card.GetComponent<Image>().raycastTarget = true;
+            var button = card.AddComponent<Button>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f);
+            colors.pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
+            button.colors = colors;
+
+            AddImage(card.transform, "Dot", new Vector2(30f, 30f),
+                available ? Accent : Disabled, roundedSprite, true, new Vector2(0f, 165f));
+            Label(card.transform, "Title", title,
+                new Vector2(0f, 90f), new Vector2(380f, 80f), 66, Ink, TextAlignmentOptions.Center);
+            Label(card.transform, "Subtitle", subtitle,
+                new Vector2(0f, 18f), new Vector2(400f, 54f), 38, Muted, TextAlignmentOptions.Center);
+            Label(card.transform, "Tag", available ? "点击进入" : "敬请期待",
+                new Vector2(0f, -125f), new Vector2(380f, 60f), 46,
+                available ? Accent : Muted, TextAlignmentOptions.Center);
+            return button;
+        }
+
+        /// <summary>预留位：只做样式不填文字，点击给"敬请期待"提示。</summary>
+        private static Button BuildPlaceholderCard(Transform page, Vector2 pos, string slotName)
+        {
+            var card = AddImage(page, "SceneSlot_" + slotName, new Vector2(420f, 460f),
+                new Color(0.955f, 0.965f, 0.955f, 1f), roundedSprite, true, pos);
+            card.GetComponent<Image>().raycastTarget = true;
+            var button = card.AddComponent<Button>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.02f, 1.02f, 1.02f, 1f);
+            colors.pressedColor = new Color(0.93f, 0.93f, 0.93f, 1f);
+            button.colors = colors;
+            return button;
+        }
+
+        private static Button BuildSmallButton(Transform parent, string name, string text,
+            Vector2 pos, Vector2 size)
+        {
+            // 浅薄荷底：白面板上的小按钮需要一点底色才看得出是按钮
+            var go = AddImage(parent, name, size, new Color(0.90f, 0.95f, 0.93f, 1f),
+                roundedSprite, true, pos);
+            go.GetComponent<Image>().raycastTarget = true;
+            var button = go.AddComponent<Button>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.03f, 1.03f, 1.03f, 1f);
+            colors.pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+            button.colors = colors;
+            Label(go.transform, "Label", text, Vector2.zero, size, 42, Ink, TextAlignmentOptions.Center);
+            return button;
+        }
+
+        private static void WireIntButton(Button button, UnityEngine.Events.UnityAction<int> action,
+            int value, List<string> log)
+        {
+            while (button.onClick.GetPersistentEventCount() > 0)
+                UnityEventTools.RemovePersistentListener(button.onClick, 0);
+            UnityEventTools.AddIntPersistentListener(button.onClick, action, value);
+            log.Add("wired=" + button.name + " -> int(" + value + ")");
+        }
+
+        private static void WireVoidButton(Button button, UnityEngine.Events.UnityAction action,
+            List<string> log)
+        {
+            while (button.onClick.GetPersistentEventCount() > 0)
+                UnityEventTools.RemovePersistentListener(button.onClick, 0);
+            UnityEventTools.AddPersistentListener(button.onClick, action);
+            log.Add("wired=" + button.name + " -> method");
         }
 
         private static void WireSceneButton(Button button, MainMenuController controller,

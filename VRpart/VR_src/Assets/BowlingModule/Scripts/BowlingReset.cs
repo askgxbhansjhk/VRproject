@@ -20,6 +20,12 @@ public class BowlingReset : MonoBehaviour
         SaveStartingPoses("Pin");
     }
 
+    public void RegisterLanePins(BowlingLane lane)
+    {
+        foreach (var pin in lane.Pins)
+            if (!startingPoses.ContainsKey(pin)) startingPoses.Add(pin, new Pose(pin.position, pin.rotation));
+    }
+
     private void OnEnable()
     {
         if (gameManager != null)
@@ -96,6 +102,14 @@ public class BowlingReset : MonoBehaviour
 
     public void StartNewGame()
     {
+        var lane = gameManager != null ? gameManager.ActiveLane : null;
+        if (lane != null)
+        {
+            if (lane.Rack.HasHeldBall) return;
+            RegisterLanePins(lane);
+            lane.Rack.ResetStock();
+        }
+
         foreach (Rigidbody body in startingPoses.Keys)
         {
             if (IsBallHeld(body))
@@ -134,9 +148,11 @@ public class BowlingReset : MonoBehaviour
 
     private void RestoreObjects(bool restoreHiddenPins)
     {
+        var lane = gameManager != null ? gameManager.ActiveLane : null;
         foreach (var entry in startingPoses)
         {
             Rigidbody body = entry.Key;
+            if (lane != null && System.Array.IndexOf(lane.Pins, body) < 0) continue;
             if ((!restoreHiddenPins && !body.gameObject.activeSelf) || IsBallHeld(body))
             {
                 continue;
